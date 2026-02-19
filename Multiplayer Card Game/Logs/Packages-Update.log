@@ -55,3 +55,19 @@ The following packages were updated:
   com.unity.test-framework from version 1.4.5 to 1.6.0
   com.unity.timeline from version 1.8.7 to 1.8.10
   com.unity.visualscripting from version 1.9.5 to 1.9.9
+
+=== Wed Feb 11 14:51:33 2026
+
+Packages were changed.
+Update Mode: updateDependencies
+
+The following packages were updated:
+  com.unity.nuget.newtonsoft-json from version 3.0.0 to 3.2.2
+
+=== Wed Feb 11 14:51:33 2026
+
+Packages were changed.
+Update Mode: mergeDefaultDependencies
+
+The following packages were added:
+  com.unity.nuget.newtonsoft-json@3.2.2

@@ -1,0 +1,64 @@
+{
+  "cards": [
+    {
+      "id": 1,
+      "name": "Energy Shield",
+      "cost": 2,
+      "power": 3,
+      "ability": {
+        "type": "GainPoints",
+        "value": 2
+      }
+    },
+    {
+      "id": 2,
+      "name": "Data Hack",
+      "cost": 2,
+      "power": 1,
+      "ability": {
+        "type": "StealPoints",
+        "value": 3
+      }
+    },
+    {
+      "id": 3,
+      "name": "Power Surge",
+      "cost": 3,
+      "power": 4,
+      "ability": {
+        "type": "DoublePower",
+        "value": 2
+      }
+    },
+    {
+      "id": 4,
+      "name": "Radar Scan",
+      "cost": 1,
+      "power": 1,
+      "ability": {
+        "type": "DrawExtraCard",
+        "value": 1
+      }
+    },
+    {
+      "id": 5,
+      "name": "EMP Blast",
+      "cost": 3,
+      "power": 2,
+      "ability": {
+        "type": "DiscardOpponentRandomCard",
+        "value": 1
+      }
+    },
+    {
+      "id": 6,
+      "name": "Laser Strike",
+      "cost": 5,
+      "power": 0,
+      "ability": {
+        "type": "DestroyOpponentCardInPlay",
+        "value": 1
+      }
+    }
+  ]
+}
