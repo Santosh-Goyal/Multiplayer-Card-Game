@@ -15,7 +15,6 @@ public class CardDisplay : MonoBehaviour
     public void SetFaceDown(bool isFaceDown)
     {
         if (cardBackObj) cardBackObj.SetActive(isFaceDown);
-        // Disable text if face down to prevent cheating!
         nameText.gameObject.SetActive(!isFaceDown);
         costText.gameObject.SetActive(!isFaceDown);
         powerText.gameObject.SetActive(!isFaceDown);
@@ -29,22 +28,16 @@ public class CardDisplay : MonoBehaviour
         powerText.text = data.power.ToString();
     }
 
-    // Link this to the Button Component on the Card Prefab
     public void OnClick()
     {
-        // 1. Ask the Logic: "Can I toggle this?"
-        // We propose the NEW state (!isSelected)
         bool allowed = PlayerManager.LocalPlayer.OnCardToggled(myData.id, !isSelected);
-
-        // 2. Only update visuals if allowed
         if (allowed)
         {
-            isSelected = !isSelected; // Flip state
+            isSelected = !isSelected;
             UpdateVisuals();
         }
         else
         {
-            // Optional: Shake the card or flash red to show "Cannot Afford"
             Debug.Log("Cannot select this card (Not enough Mana)");
         }
     }

@@ -45,7 +45,6 @@ public class GameManager : NetworkBehaviour
 
     void Update()
     {
-        // The Inexorable March of Time (The 30s Timer)
         if (currentState == GameState.TurnActive)
         {
             turnTimer -= Time.deltaTime;
@@ -66,8 +65,8 @@ public class GameManager : NetworkBehaviour
         if (currentState != GameState.TurnActive) return;
 
         Debug.Log("Time Expired! Auto-Folding for lagging players.");
-        if (!p1Ready) { p1FoldedCards.Clear(); p1Ready = true; } // Folds 0 cards
-        if (!p2Ready) { p2FoldedCards.Clear(); p2Ready = true; } // Folds 0 cards
+        if (!p1Ready) { p1FoldedCards.Clear(); p1Ready = true; } 
+        if (!p2Ready) { p2FoldedCards.Clear(); p2Ready = true; } 
 
         CheckIfBothReady();
     }
@@ -91,8 +90,6 @@ public class GameManager : NetworkBehaviour
                 p2FoldedCards = data.cardIds;
                 p2Ready = true; // Mark P2 as definitively ready
             }
-
-            // Tell clients to spawn face-down cards
             OpponentReadyPayload opPayload = new OpponentReadyPayload
             {
                 count = data.cardIds.Count,
@@ -101,10 +98,8 @@ public class GameManager : NetworkBehaviour
             string opJson = JsonUtility.ToJson(new GameMessage { action = "opponentReady", payload = JsonUtility.ToJson(opPayload) });
             RpcBroadcast(opJson);
 
-            // GHOST CHEAT (Only if P2 is missing)
             if (conn == P1Connection && P2Connection == null)
             {
-                // Ghost plays 0 cards if it's turn 1 to prevent deadlock, or 1 card if Turn > 1
                 p2FoldedCards = (currentTurn == 1) ? new List<int>() : new List<int> { 1 };
                 p2Ready = true;
 
@@ -114,7 +109,6 @@ public class GameManager : NetworkBehaviour
 
             CheckIfBothReady();
         }
-        // Add this to check if Registration worked:
         if (conn == P1Connection) Debug.Log("Identified as Player 1");
         else if (conn == P2Connection) Debug.Log("Identified as Player 2");
         else Debug.LogWarning("WARNING: Unknown Player Connection! Did RegisterPlayer run?");
@@ -128,8 +122,6 @@ public class GameManager : NetworkBehaviour
         else if (P2Connection == null) P2Connection = conn;
 
         Debug.Log("Player Registered on Server.");
-
-        // THE BIG BANG: Start the universe when the host connects!
         if (isServer && currentTurn == 0)
         {
             StartNextTurn();
@@ -138,23 +130,20 @@ public class GameManager : NetworkBehaviour
 
     void CheckIfBothReady()
     {
-        // The Mutex: Proceed ONLY if both are ready AND we are actively in a turn
         if (p1Ready && p2Ready && currentState == GameState.TurnActive)
         {
             Debug.Log("Both Players Ready. Locking Time. Entering Reveal Phase.");
-            currentState = GameState.Revealing; // Lock the timeline
+            currentState = GameState.Revealing;
             StartCoroutine(RevealPhaseRoutine());
         }
     }
 
     IEnumerator RevealPhaseRoutine()
     {
-        //[cite_start]// 1. Initiative Check (Higher score goes first) [cite: 37, 38]
         bool p1HasInitiative = (p1Score > p2Score) || (p1Score == p2Score && Random.value > 0.5f);
 
         Debug.Log($"Initiative: {(p1HasInitiative ? "Player 1" : "Player 2")}");
 
-        // Assign turns based on Initiative
         var firstPlayerCards = p1HasInitiative ? p1FoldedCards : p2FoldedCards;
         var secondPlayerCards = p1HasInitiative ? p2FoldedCards : p1FoldedCards;
 
@@ -162,8 +151,6 @@ public class GameManager : NetworkBehaviour
         string secondPid = p1HasInitiative ? "P2" : "P1";
 
         int maxCards = Mathf.Max(firstPlayerCards.Count, secondPlayerCards.Count);
-
-        //[cite_start]// 2. The Alternating Reveal Loop [cite: 45]
         for (int i = 0; i < maxCards; i++)
         {
             // A. Initiative Player Reveals
@@ -177,7 +164,6 @@ public class GameManager : NetworkBehaviour
             if (i < secondPlayerCards.Count)
             {
                 int cardId = secondPlayerCards[i];
-                // Note: If first was P1, second is P2 (so isMyCard = false relative to P1 logic)
                 yield return StartCoroutine(ProcessCardReveal(secondPid, cardId, !p1HasInitiative));
             }
         }
@@ -216,7 +202,7 @@ public class GameManager : NetworkBehaviour
             int finalPower = data.power;
             if (data.ability.type == "DoublePower") finalPower *= 2;
 
-            // 2. Add Power to Score (The primary Karma)
+            // 2. Add Power to Score
             if (isP1Card) p1Score += finalPower;
             else p2Score += finalPower;
 
@@ -255,12 +241,12 @@ public class GameManager : NetworkBehaviour
             }
             // ---------------------------------------
 
-            // --- 2. THE LAW OF CAPACITY (Drawing Cards) ---
+            // --- 2. Drawing Cards ---
             if (handPanel != null && CardDatabase.Instance != null)
             {
                 if (currentTurn == 1)
                 {
-                    // The Initial Download: Fill the starting hand to 5 cards (like the reference video)
+                    // The Initial Download: Fill the starting hand to 5 cards
                     while (handPanel.childCount < 5)
                     {
                         CardDatabase.Instance.DrawCard();
@@ -268,15 +254,13 @@ public class GameManager : NetworkBehaviour
                 }
                 else
                 {
-                    // Subsequent Turns: The scroll dictates we draw +1 card
-                    // We enforce the buffer limit so it never exceeds 6.
-                    if (handPanel.childCount < 6)
+                    if (handPanel.childCount < 5)
                     {
                         CardDatabase.Instance.DrawCard();
                     }
                     else
                     {
-                        Debug.Log("Buffer Full: Hand already contains 6 cards. No new card drawn.");
+                        Debug.Log("Buffer Full: Hand already contains 5 cards. No new card drawn.");
                     }
                 }
             }
@@ -291,7 +275,6 @@ public class GameManager : NetworkBehaviour
 
             if (data.opponentId == myId)
             {
-                // It is MY fold. Physically move my actual cards to the Play Area!
                 if (PlayerManager.LocalPlayer != null)
                 {
                     PlayerManager.LocalPlayer.RemoveSelectedCardsFromHand();
@@ -299,7 +282,6 @@ public class GameManager : NetworkBehaviour
             }
             else
             {
-                // It is the OPPONENT'S fold. Spawn face-down placeholders in their panel.
                 for (int i = 0; i < data.count; i++)
                 {
                     GameObject card = Instantiate(cardPrefab);
@@ -318,8 +300,6 @@ public class GameManager : NetworkBehaviour
         else if (msg.action == "scoreUpdate")
         {
             ScorePayload data = JsonUtility.FromJson<ScorePayload>(msg.payload);
-            // Simple check: Is P1 "Me" or "Opponent"? 
-            // For now, let's just show raw P1/P2 scores. You can refine "My/Opponent" logic later.
             myScoreText.text = "P1 Score: " + data.p1Score;
             opScoreText.text = "P2 Score: " + data.p2Score;
         }
@@ -332,25 +312,12 @@ public class GameManager : NetworkBehaviour
 
     void SpawnFaceDownCards(int count, string playerId)
     {
-        // Don't spawn for yourself, only for opponent
-        // We assume P1Connection is always Player 1.
-
         for (int i = 0; i < count; i++)
         {
             GameObject newCard = Instantiate(cardPrefab, opponentPanel);
             CardDisplay display = newCard.GetComponent<CardDisplay>();
 
-            // Set Face Down
             display.SetFaceDown(true);
-
-            // Map it so we can find it later! 
-            // Note: Since we don't know the ID yet, we might need a smarter mapping.
-            // For this assignment, let's assume the cards are revealed in order of spawning.
-            // We'll store them in a list or simply map by "PlayerID_Index".
-            // Hack for simplicity: Let's name the object properly.
-
-            // Ideally: The server sends the ID even if hidden, or we reveal by Index.
-            // Let's rely on the RevealPayload sending the REAL ID later.
         }
     }
 
@@ -369,7 +336,7 @@ public class GameManager : NetworkBehaviour
             if (display != null && display.cardBackObj.activeSelf)
             {
                 display.Setup(data);
-                display.SetFaceDown(false); // The Revelation
+                display.SetFaceDown(false); 
                 break;
             }
         }
@@ -400,11 +367,10 @@ public class GameManager : NetworkBehaviour
 
     private void StartNextTurn()
     {
-        currentTurn++; // Turn 0 becomes 1, Turn 1 becomes 2, etc.
+        currentTurn++;
         p1Ready = false;
         p2Ready = false;
 
-        // Reset the Clock and unlock the State
         turnTimer = 30f;
         currentState = GameState.TurnActive;
 

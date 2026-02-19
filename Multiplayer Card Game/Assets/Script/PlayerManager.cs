@@ -12,46 +12,30 @@ public class PlayerManager : NetworkBehaviour
     public override void OnStartServer()
     {
         base.OnStartServer();
-        // Register myself with the Game God (Manager)
         GameManager.Instance.RegisterPlayer(connectionToClient);
     }
 
     public override void OnStartLocalPlayer()
     {
-        // This runs ONLY for the person sitting at the computer
         LocalPlayer = this;
         Debug.Log("I am the Local Player.");
     }
 
-    // Called by CardDisplay
-    // Inside PlayerManager.cs
-
     public bool OnCardToggled(int cardId, bool isSelected)
     {
         if (!isLocalPlayer) return false;
-
-        // 1. Calculate Current Cost of selected cards
         int currentCost = CalculateTotalCost();
-        //foreach (int id in mySelectedCardIds)
-        //{
-        //    CardData c = CardDatabase.Instance.allCards.Find(x => x.id == id);
-        //    if (c != null) currentCost += c.cost;
-        //}
-
-        // 2. Check the New Card's Cost
         CardData newCard = CardDatabase.Instance.allCards.Find(x => x.id == cardId);
 
-        // 3. The Validation Logic
         int maxMana = GameManager.Instance.currentTurn; 
         if (isSelected)
         {
-            // Trying to Select
             if (currentCost + newCard.cost <= maxMana)
             {
                 if (!mySelectedCardIds.Contains(cardId)) mySelectedCardIds.Add(cardId);
                 Debug.Log($"Selected {newCard.name}. Mana Used: {currentCost + newCard.cost}/{maxMana}");
                 GameManager.Instance.UpdateManaUI(currentCost + newCard.cost, maxMana);
-                return true; // ALLOWED
+                return true;
             }
             else
             {
@@ -61,7 +45,6 @@ public class PlayerManager : NetworkBehaviour
         }
         else
         {
-            // Deselecting is always allowed
             if (mySelectedCardIds.Contains(cardId)) mySelectedCardIds.Remove(cardId);
             GameManager.Instance.UpdateManaUI(CalculateTotalCost(), maxMana);
             return true;
@@ -79,7 +62,6 @@ public class PlayerManager : NetworkBehaviour
         return cost;
     }
 
-    // Link this to your "End Turn" UI Button
     public void OnEndTurnButton()
     {
         if (!isLocalPlayer) return;
@@ -102,7 +84,6 @@ public class PlayerManager : NetworkBehaviour
         Debug.Log("Sent FOLD to server: " + json);
     }
 
-    // --- KEEP YOUR EXISTING COMMANDS/RPCS BELOW ---
     [Command]
     public void CmdSendJSON(string json)
     {
@@ -139,9 +120,6 @@ public class PlayerManager : NetworkBehaviour
             if (card != null && idsToConsume.Contains(card.myData.id))
             {
                 cardsToMove.Add(child);
-
-                // THE CRUCIAL FIX: Cross this ID off the list! 
-                // If we selected one '3', it is now removed. The other '3's will be ignored.
                 idsToConsume.Remove(card.myData.id);
             }
         }
@@ -150,8 +128,6 @@ public class PlayerManager : NetworkBehaviour
         foreach (Transform child in cardsToMove)
         {
             child.SetParent(playArea, false);
-
-            // Normalize the physical form (remove highlights/offsets)
             CardDisplay card = child.GetComponent<CardDisplay>();
             card.isSelected = false;
             child.localPosition = new Vector3(child.localPosition.x, 0, 0);

@@ -35,7 +35,6 @@ public class CardDatabase : MonoBehaviour
         }
     }
 
-    //[cite_start]// Temporary Test: Spawn 3 random cards (Starting Hand [cite: 17])
     void Start()
     {
         DrawCard();
@@ -47,10 +46,7 @@ public class CardDatabase : MonoBehaviour
     {
         if (allCards.Count == 0) return;
 
-        // Pick a random card logic
         CardData randomCard = allCards[Random.Range(0, allCards.Count)];
-
-        // Manifest it (Instantiate)
         GameObject newCard = Instantiate(cardPrefab, handPanel);
         newCard.GetComponent<CardDisplay>().Setup(randomCard);
     }
