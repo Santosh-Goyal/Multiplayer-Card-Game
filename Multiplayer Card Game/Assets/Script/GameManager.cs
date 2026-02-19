@@ -11,7 +11,7 @@ public class GameManager : NetworkBehaviour
     public NetworkConnectionToClient P1Connection;
     public NetworkConnectionToClient P2Connection;
 
-    public int currentTurn = 1;
+    public int currentTurn = 0;
     public int p1Score = 0;
     public int p2Score = 0;
 
@@ -187,14 +187,13 @@ public class GameManager : NetworkBehaviour
         p1FoldedCards.Clear();
         p2FoldedCards.Clear();
 
-        currentTurn++;
         Debug.Log("Turn Complete. Preparing next cycle...");
 
         yield return new WaitForSeconds(1.5f);
 
         Debug.Log($"Turn {currentTurn} Complete.");
 
-        if (currentTurn >= 12)
+        if (currentTurn >= 6)
         {
             currentState = GameState.GameOver;
             EndGame();
@@ -243,50 +242,47 @@ public class GameManager : NetworkBehaviour
 
         if (msg.action == "startTurn")
         {
-            if (msg.action == "startTurn")
+            // Sync the client's state machine
+            currentState = GameState.TurnActive;
+            turnTimer = 30f;
+            if (turnText) turnText.text = $"Turn: {currentTurn} / 6";
+
+            // --- 1. SELECTIVE GARBAGE COLLECTION ---
+            // Destroy ONLY the cards the player selected last turn
+            if (PlayerManager.LocalPlayer != null)
             {
-                // Sync the client's state machine
-                currentState = GameState.TurnActive;
-                turnTimer = 30f;
-                if (turnText) turnText.text = $"Turn: {currentTurn} / 6";
+                PlayerManager.LocalPlayer.RemoveSelectedCardsFromHand();
+            }
+            // ---------------------------------------
 
-                // --- 1. SELECTIVE GARBAGE COLLECTION ---
-                // Destroy ONLY the cards the player selected last turn
-                if (PlayerManager.LocalPlayer != null)
+            // --- 2. THE LAW OF CAPACITY (Drawing Cards) ---
+            if (handPanel != null && CardDatabase.Instance != null)
+            {
+                if (currentTurn == 1)
                 {
-                    PlayerManager.LocalPlayer.RemoveSelectedCardsFromHand();
-                }
-                // ---------------------------------------
-
-                // --- 2. THE LAW OF CAPACITY (Drawing Cards) ---
-                if (handPanel != null && CardDatabase.Instance != null)
-                {
-                    if (currentTurn == 1)
+                    // The Initial Download: Fill the starting hand to 5 cards (like the reference video)
+                    while (handPanel.childCount < 5)
                     {
-                        // The Initial Download: Fill the starting hand to 5 cards (like the reference video)
-                        while (handPanel.childCount < 5)
-                        {
-                            CardDatabase.Instance.DrawCard();
-                        }
+                        CardDatabase.Instance.DrawCard();
+                    }
+                }
+                else
+                {
+                    // Subsequent Turns: The scroll dictates we draw +1 card
+                    // We enforce the buffer limit so it never exceeds 6.
+                    if (handPanel.childCount < 6)
+                    {
+                        CardDatabase.Instance.DrawCard();
                     }
                     else
                     {
-                        // Subsequent Turns: The scroll dictates we draw +1 card
-                        // We enforce the buffer limit so it never exceeds 6.
-                        if (handPanel.childCount < 6)
-                        {
-                            CardDatabase.Instance.DrawCard();
-                        }
-                        else
-                        {
-                            Debug.Log("Buffer Full: Hand already contains 6 cards. No new card drawn.");
-                        }
+                        Debug.Log("Buffer Full: Hand already contains 6 cards. No new card drawn.");
                     }
                 }
-                // ----------------------------------------------
-
-                UpdateManaUI(0, currentTurn);
             }
+            // ----------------------------------------------
+
+            UpdateManaUI(0, currentTurn);
         }
         else if (msg.action == "opponentReady")
         {
