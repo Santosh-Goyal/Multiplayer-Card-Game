@@ -289,23 +289,25 @@ public class GameManager : NetworkBehaviour
             OpponentReadyPayload data = JsonUtility.FromJson<OpponentReadyPayload>(msg.payload);
             string myId = isServer ? "P1" : "P2";
 
-            Transform targetPanel = (data.opponentId == myId) ? myPlayArea : opponentPanel;
-
-            for (int i = 0; i < data.count; i++)
+            if (data.opponentId == myId)
             {
-                // 1. Spawn the card in the void first (No parent specified yet)
-                GameObject card = Instantiate(cardPrefab);
-
-                // 2. Bind it to the Scroll View Content, preserving its true UI scale (The 'false' is the magic key)
-                card.transform.SetParent(targetPanel, false);
-
-                // 3. Mask its true nature
-                card.GetComponent<CardDisplay>().SetFaceDown(true);
+                // It is MY fold. Physically move my actual cards to the Play Area!
+                if (PlayerManager.LocalPlayer != null)
+                {
+                    PlayerManager.LocalPlayer.RemoveSelectedCardsFromHand();
+                }
             }
-
-            if (data.opponentId == myId && PlayerManager.LocalPlayer != null)
+            else
             {
-                PlayerManager.LocalPlayer.RemoveSelectedCardsFromHand();
+                // It is the OPPONENT'S fold. Spawn face-down placeholders in their panel.
+                for (int i = 0; i < data.count; i++)
+                {
+                    GameObject card = Instantiate(cardPrefab);
+                    card.transform.SetParent(opponentPanel, false);
+                    card.transform.localScale = Vector3.one;
+                    card.transform.localRotation = Quaternion.identity;
+                    card.GetComponent<CardDisplay>().SetFaceDown(true);
+                }
             }
         }
         else if (msg.action == "revealSingleCard")

@@ -100,9 +100,6 @@ public class PlayerManager : NetworkBehaviour
         CmdSendJSON(json);
 
         Debug.Log("Sent FOLD to server: " + json);
-
-        // Clear local selection visually (Optional)
-        mySelectedCardIds.Clear();
     }
 
     // --- KEEP YOUR EXISTING COMMANDS/RPCS BELOW ---
@@ -125,23 +122,43 @@ public class PlayerManager : NetworkBehaviour
 
     public void RemoveSelectedCardsFromHand()
     {
-        // 1. Locate the physical quiver (Hand Panel)
         Transform hand = GameManager.Instance.handPanel;
-        if (hand == null) return;
+        Transform playArea = GameManager.Instance.myPlayArea;
+        if (hand == null || playArea == null) return;
 
-        // 2. Scan the hand for deployed weapons
+        // 1. Create a temporary clone of your selected list so we can cross items off
+        List<int> idsToConsume = new List<int>(mySelectedCardIds);
+        List<Transform> cardsToMove = new List<Transform>();
+
+        // 2. Scan the hand for the exact weapons deployed
         foreach (Transform child in hand)
         {
             CardDisplay card = child.GetComponent<CardDisplay>();
 
-            // If this card's ID is in our "selected" list, vaporize its physical form from the hand
-            if (card != null && mySelectedCardIds.Contains(card.myData.id))
+            // If the card matches an ID we are looking for...
+            if (card != null && idsToConsume.Contains(card.myData.id))
             {
-                Destroy(child.gameObject);
+                cardsToMove.Add(child);
+
+                // THE CRUCIAL FIX: Cross this ID off the list! 
+                // If we selected one '3', it is now removed. The other '3's will be ignored.
+                idsToConsume.Remove(card.myData.id);
             }
         }
 
-        // 3. Clear the mental cache for the next turn
+        // 3. Move them to the Battlefield
+        foreach (Transform child in cardsToMove)
+        {
+            child.SetParent(playArea, false);
+
+            // Normalize the physical form (remove highlights/offsets)
+            CardDisplay card = child.GetComponent<CardDisplay>();
+            card.isSelected = false;
+            child.localPosition = new Vector3(child.localPosition.x, 0, 0);
+            if (card.backgroundImage) card.backgroundImage.color = Color.white;
+        }
+
+        // 4. Clear the mind for the next cycle
         mySelectedCardIds.Clear();
     }
 }
